@@ -263,47 +263,9 @@ function CaseDetailInner({onDirtyChange}) {
         </div>
       );
 
-  return (
-    <div className="page stack case-review-page" style={{ gap: 16 }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
-        <div className="stack" style={{ gap: 4 }}>
-          <Link to="/cases" className="muted" style={{ fontSize: 16, color: "var(--accent)", fontWeight: 600 }} onClick={goToCases}>← My cases</Link>
-          <div className="row" style={{ gap: 12, alignItems: "baseline" }}>
-            <span className="mono" style={{ fontSize: 22, fontWeight: 500 }}>{c.patientCode}</span>
-            <span className="muted">{c.eye === "OD" ? "Right eye · OD" : "Left eye · OS"}</span>
-          </div>
-        </div>
-        {/* One control for one action. There used to be two - this button, and
-            a separate card below carrying its own button - and which appeared
-            depended on whether the case was reached from an upload, so the same
-            case had two different screens. The card's only real content, the
-            position in the upload queue, is now a word beside the button. */}
-        <div className="row" style={{ gap: 10, alignItems: "center" }}>
-          {resultQueue && (
-            <span className="muted" style={{ fontSize: 12.5 }}>
-              Result {resultStep + 1} of {resultQueue.length}
-            </span>
-          )}
-          <NextEyeButton dirty={dirty} />
-          <span className={graded ? "pill pill-live" : "pill"}
-                style={failed ? { color: "var(--g4)", borderColor: "var(--g4)" } : undefined}>
-            {reviewed ? "Reviewed"
-              : graded ? "Awaiting your review"
-              : processing ? "Grading…"
-              : "Grading failed"}
-          </span>
-        </div>
-      </div>
-
-      <LesionReview key={JSON.stringify([c.id, c.lesions, c.imageSize])}
-                    caseData={c} onDirtyChange={setReviewDirty} patientInfo={patientInfo}
-                    onRedraw={c.grade != null ? redraw : null}
-                    redrawing={explaining} redrawError={explainError} />
-
-      <section className="case-assessment-area" aria-labelledby="case-assessment-title">
-        <h2 id="case-assessment-title" className="case-assessment-title">Your clinical assessment</h2>
-        <p className="muted">Save your assessment here. Lesion review drafts are exported separately above.</p>
-        <div className="case-assessment-grid">
+  // Right column, top: the model's grade and the standing disclaimer.
+  const modelResult = (
+    <>
           <div className="card stack" style={{ padding: 16, gap: 14 }}>
             <div className="label">Model result</div>
             {c.grade == null ? (
@@ -329,8 +291,11 @@ function CaseDetailInner({onDirtyChange}) {
             <div><strong>Decision support only.</strong> The AI can be wrong — your assessment is
             the diagnosis of record.</div>
           </div>
+    </>
+  );
 
-          {processing ? (
+  // Right column, bottom: the doctor's own assessment.
+  const assessmentCard = processing ? (
             <div className="card stack" style={{ padding: 16, gap: 8 }}>
               <div className="label">Your assessment</div>
               <div style={{ fontWeight: 600 }}>Waiting for the model</div>
@@ -486,8 +451,48 @@ function CaseDetailInner({onDirtyChange}) {
                 )}
               </div>
             </div>
-          )}
+          );
 
+  return (
+    <div className="page stack case-review-page" style={{ gap: 16 }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div className="stack" style={{ gap: 4 }}>
+          <Link to="/cases" className="muted" style={{ fontSize: 16, color: "var(--accent)", fontWeight: 600 }} onClick={goToCases}>← My cases</Link>
+          <div className="row" style={{ gap: 12, alignItems: "baseline" }}>
+            <span className="mono" style={{ fontSize: 22, fontWeight: 500 }}>{c.patientCode}</span>
+            <span className="muted">{c.eye === "OD" ? "Right eye · OD" : "Left eye · OS"}</span>
+          </div>
+        </div>
+        {/* One control for one action. There used to be two - this button, and
+            a separate card below carrying its own button - and which appeared
+            depended on whether the case was reached from an upload, so the same
+            case had two different screens. The card's only real content, the
+            position in the upload queue, is now a word beside the button. */}
+        <div className="row" style={{ gap: 10, alignItems: "center" }}>
+          {resultQueue && (
+            <span className="muted" style={{ fontSize: 12.5 }}>
+              Result {resultStep + 1} of {resultQueue.length}
+            </span>
+          )}
+          <NextEyeButton dirty={dirty} />
+          <span className={graded ? "pill pill-live" : "pill"}
+                style={failed ? { color: "var(--g4)", borderColor: "var(--g4)" } : undefined}>
+            {reviewed ? "Reviewed"
+              : graded ? "Awaiting your review"
+              : processing ? "Grading…"
+              : "Grading failed"}
+          </span>
+        </div>
+      </div>
+
+      <LesionReview key={JSON.stringify([c.id, c.lesions, c.imageSize])}
+                    caseData={c} onDirtyChange={setReviewDirty} patientInfo={patientInfo}
+                    sideTop={modelResult} sideBottom={assessmentCard}
+                    onRedraw={c.grade != null ? redraw : null}
+                    redrawing={explaining} redrawError={explainError} />
+
+      {/* Delete lives at the very bottom, away from the review controls. */}
+      <div className="stack" style={{ alignItems: "center", gap: 16 }}>
           <button type="button" className="linkish"
                   style={{ alignSelf: "center", fontSize: 16, fontWeight: 600, color: "var(--danger)" }}
                   onClick={() => { setConfirmText(""); setDeleteError(null); setConfirmDelete(true); }}>
@@ -539,8 +544,7 @@ function CaseDetailInner({onDirtyChange}) {
               </div>
             </div>
           )}
-        </div>
-      </section>
+      </div>
     </div>
   );
 }

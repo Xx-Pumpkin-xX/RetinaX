@@ -653,3 +653,32 @@ textarea.input.chatbot-input {
 .lr-workspace > .lr-heading { align-items: center; margin-bottom: 14px; }
 .lr-workspace > .patient-bar,
 .lr-workspace > form.card { margin-bottom: 14px; }
+
+/* Cột phải: 3 thẻ xếp dọc */
+.lr-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Cột phải: 3 thẻ xếp dọc (Model result, Lesion review, Your assessment) */
+.lr-side-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Cột phải rộng hơn một chút để thẻ Your assessment đỡ chật (chỉ màn hình lớn) */
+@media (min-width: 1101px) {
+  .lr-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+
+/* Accordion cho từng nhóm lesion */
+.lr-type-group { padding-bottom: 0; }
+.lr-type-toggle {
+  flex: 1; min-width: 0; min-height: 44px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 0 0 4px; border: none; background: none;
+  color: var(--ink); text-align: left; cursor: pointer;
+}
+.lr-type-toggle .lr-type-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; }
+.lr-chevron { color: var(--muted); font-size: 12px; transition: transform .15s; }
+.lr-type-toggle[aria-expanded="true"] .lr-chevron { transform: rotate(90deg); }
+.lr-type-body { padding: 0 0 12px 4px; }

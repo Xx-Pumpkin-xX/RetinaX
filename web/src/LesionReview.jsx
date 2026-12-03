@@ -61,7 +61,7 @@ function Help({open, onClose}) {
   </dialog>;
 }
 
-export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redrawing, redrawError, patientInfo}) {
+export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redrawing, redrawError, patientInfo, sideTop, sideBottom}) {
   const frame = validFrame(c.imageSize) ? c.imageSize : null;
   const width = frame?.width || 640, height = frame?.height || 640;
   const baseline = useMemo(()=>initialMarks(c.lesions),[c.lesions]);
@@ -72,6 +72,7 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
   const [selectedId, setSelectedId] = useState(null);
   const selected = marks.find(m=>m.id===selectedId);
   const [layers,setLayers] = useState(()=>Object.fromEntries(TYPE_KEYS.map(k=>[k,true])));
+  const [openGroups,setOpenGroups] = useState({});
   const [opacity,setOpacity] = useState(.85);
   const [mode,setMode] = useState('photo');
   const [tool,setTool]=useState('pan'),[polarity,setPolarity]=useState('positive'),[brush,setBrush]=useState(10);
@@ -112,6 +113,7 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
 
   useEffect(()=>{api.contestConfig().then(setCapabilities).catch(()=>setCapabilities(null));},[]);
   useEffect(()=>{onDirtyChange(dirty);},[dirty,onDirtyChange]);
+  useEffect(()=>{if(selected) setOpenGroups(o=>o[selected.key]?o:{...o,[selected.key]:true});},[selectedId,selected?.key]);
   useEffect(()=>{
     const observer=new ResizeObserver(entries=>{
       const {width,height}=entries[0].contentRect;setViewport({width,height});
@@ -459,6 +461,8 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
         </div>
         {onRedraw && <div className="lr-redraw"><button type="button" className="lr-button" onClick={onRedraw} disabled={redrawing || hasEdits}>{redrawing?'Redrawing…':'Redraw attention map'}</button><span className="lr-muted">{hasEdits?'Reset the draft before requesting new model evidence.':'Recomputes the attention map; the saved model grade stays the same.'}</span>{redrawError && <p className="err">{redrawError}</p>}</div>}
       </div>
+      <div className="lr-side-stack">
+      {sideTop}
       <aside className="lr-review-column" aria-labelledby="lr-list-title">
         {uncertainty && <section className="lr-uncertainty-queue" aria-label="Uncertainty review queue"><h3>Review where the AI is unsure</h3><label className="lr-toggle"><input type="checkbox" checked={unsureOnly} onChange={e=>setUnsureOnly(e.target.checked)} />Use uncertainty queue with Next unreviewed</label><p>{uncertainRemaining.length} regions remaining</p><ol>{uncertaintyMarks.map(r=><li key={r.id}><button type="button" className="lr-button" aria-pressed={selectedUncertain===r.id} onClick={()=>focusUncertain(r)}>{r.key} · {r.kind.replaceAll('_',' ')}{history.present.uncertaintyReviewed.includes(r.id)?' · reviewed':''}</button></li>)}</ol>{selectedUncertain && <button type="button" className="lr-button" disabled={history.present.uncertaintyReviewed.includes(selectedUncertain)} onClick={()=>editDocument(doc=>({...doc,uncertaintyReviewed:[...doc.uncertaintyReviewed,selectedUncertain]}))}>Mark uncertain region reviewed</button>}</section>}
 
@@ -467,20 +471,24 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
           {classes.map(source=>{
             const info=typeInfo(source.key), group=marks.filter(m=>m.key===source.key);
             const active=group.filter(m=>m.state!=='rejected').length;
+            const open=Boolean(openGroups[source.key]);
             return <section key={source.key} className="lr-type-group" aria-labelledby={`lr-group-${source.key}`}>
-              <div className="lr-type-heading"><label className="lr-layer-toggle" title={`Show or hide ${info.name} overlays`}><input type="checkbox" checked={layers[source.key]} onChange={e=>{const on=e.target.checked;setLayers(l=>({...l,[source.key]:on}));if(!on && selected?.key===source.key) closePopover();}} aria-label={`Show ${source.key} layer`} /><span className="lr-type-swatch" style={{background:info.color}} aria-hidden="true" /><strong id={`lr-group-${source.key}`}>{source.key}</strong></label><span className="lr-group-count">{active} included</span></div>
-              <p className="lr-type-description">{info.name}</p>
+              <div className="lr-type-heading"><label className="lr-layer-toggle" title={`Show or hide ${info.name} overlays`}><input type="checkbox" checked={layers[source.key]} onChange={e=>{const on=e.target.checked;setLayers(l=>({...l,[source.key]:on}));if(!on && selected?.key===source.key) closePopover();}} aria-label={`Show ${source.key} layer`} /><span className="lr-type-swatch" style={{background:info.color}} aria-hidden="true" /><strong id={`lr-group-${source.key}`}>{source.key}</strong></label><button type="button" className="lr-type-toggle" aria-expanded={open} aria-controls={`lr-body-${source.key}`} onClick={()=>setOpenGroups(o=>({...o,[source.key]:!o[source.key]}))}><span className="lr-type-name">{info.name}</span><span className="lr-group-count">{active} included</span><span className="lr-chevron" aria-hidden="true">▸</span></button></div>
+              {open && <div className="lr-type-body" id={`lr-body-${source.key}`}>
               <p className="lr-assessment-state">{source.state==='found'?`${source.count} model proposals${source.reliability==='provisional'?' · experimental':''}`:source.state==='none'?'None detected by model':'Not assessed by model'}</p>
               {source.state==='not_assessed' && <p className="lr-unknown" title={source.why}>Unknown, not a negative finding</p>}
               {source.count>source.polygons.filter(p=>Array.isArray(p) && p.length>=3).length && source.state==='found' && <p className="lr-unknown">Some proposals have no drawable boundary.</p>}
               <ul>{group.map(mark=><li key={mark.id}><button type="button" id={`lr-row-${mark.id}`} className={`lr-lesion-row is-${mark.state} ${selectedId===mark.id?'is-selected':''}`} aria-current={selectedId===mark.id?'true':undefined} onClick={()=>focusMark(mark)} disabled={!canEdit}>
                 <span className="lr-row-symbol" aria-hidden="true">{mark.source==='clinician'?'+':mark.state==='confirmed'?'✓':mark.state==='rejected'?'×':'◌'}</span><span><strong>{markLabel(mark)}</strong><small>{mark.source==='clinician'?'Clinician-added · ':''}{mark.state}{mark.note?' · note':''}{mark.originalKey && mark.originalKey!==mark.key?` · was ${mark.originalKey}`:''}</small></span><span aria-hidden="true">↗</span>
               </button></li>)}</ul>
+              </div>}
             </section>;
           })}
         </div>
         <div className="lr-export"><button type="button" className="lr-button lr-primary" onClick={download} disabled={!hasEdits}>Export review draft</button><button type="button" className="lr-button" onClick={()=>{editDocument(()=>reviewDocument(baseline));setSelectedId(null);setSelectedUncertain(null);setAdding(false);setTool('pan');}} disabled={!hasEdits}>Reset review</button><p className="lr-muted">JSON includes geometry, decisions, notes and the rule trace. No image is included.</p></div>
       </aside>
+      {sideBottom}
+      </div>
     </div>
     <p className="lr-live-notice" role="status" aria-live="polite">{notice}</p>
     <ContestPanel caseId={c.id} document={history.present} modelVersion={uncertainty?.model_version || c.modelVersion} capabilities={capabilities} onSubmitted={doc=>{setExported(JSON.stringify(doc));setNotice('Feedback queued for validation. Your clinical assessment is saved separately.');}} />
