@@ -61,7 +61,7 @@ function Help({open, onClose}) {
   </dialog>;
 }
 
-export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redrawing, redrawError, patientInfo, sideTop, sideBottom}) {
+export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redrawing, redrawError, sideTop, sideBottom}) {
   const frame = validFrame(c.imageSize) ? c.imageSize : null;
   const width = frame?.width || 640, height = frame?.height || 640;
   const baseline = useMemo(()=>initialMarks(c.lesions),[c.lesions]);
@@ -344,12 +344,7 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
     setExported(snapshot);setNotice('Review draft exported as JSON. Your case assessment is saved separately below.');
   }
 
-  return <section ref={root} className="lr-workspace" aria-labelledby="lr-title">
-    <div className="lr-heading">
-      <h2 id="lr-title">Clinical Case Overview</h2>
-      <button type="button" ref={helpButton} className="lr-button lr-hotkeys" onClick={()=>setHelp(true)} aria-haspopup="dialog" aria-keyshortcuts="?">Shortcuts</button>
-    </div>
-    {patientInfo}
+  return <section ref={root} className="lr-workspace" aria-label="Lesion review workspace">
     <div className="lr-grid">
       <div className="lr-image-column">
         <div className="lr-toolbar" role="group" aria-label="Image tools">

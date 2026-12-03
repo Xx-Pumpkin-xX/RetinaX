@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { api, GRADES, gradeVar } from "../api.js";
 import LesionReview from "../LesionReview.jsx";
@@ -36,9 +36,14 @@ function CaseDetailInner({onDirtyChange}) {
   const [regrading, setRegrading] = useState(false);
   const [amending, setAmending] = useState(false);
   const [explaining, setExplaining] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [savingDetails, setSavingDetails] = useState(false);
-  const [detailsError, setDetailsError] = useState(null);
+  // Inline rename of the patient code: null = showing the text, string = typing.
+  const [renaming, setRenaming] = useState(null);
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState(null);
+  const skipBlur = useRef(false);
+  // Inline edit of year of birth + sex: null = showing the text, object = typing.
+  const [details, setDetails] = useState(null);
+  const detailsDone = useRef(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -50,7 +55,7 @@ function CaseDetailInner({onDirtyChange}) {
 
   // A typed note is unsaved work before any agree/disagree is picked. It was
   // missing from this test, so leaving threw the text away without asking.
-  const dirty = reviewDirty || editing !== null || agreement !== null
+  const dirty = reviewDirty || agreement !== null
     || corrected !== null || reason.trim() !== "";
 
   useLeaveGuard(dirty);
@@ -102,17 +107,53 @@ function CaseDetailInner({onDirtyChange}) {
     }
   }
 
-  async function saveDetails(e) {
-    e.preventDefault();
-    setSavingDetails(true);
-    setDetailsError(null);
+  // Click the patient code, type, Enter or click away to save, Esc to cancel.
+  async function commitRename() {
+    if (skipBlur.current) { skipBlur.current = false; return; }
+    const next = (renaming ?? "").trim();
+    if (!next || next === c.patientCode) { setRenaming(null); return; }
+    setRenameBusy(true);
+    setRenameError(null);
     try {
-      setCase(await api.updateDetails(id, editing));
-      setEditing(null);
+      setCase(await api.updateDetails(id, {
+        patientCode: next,
+        birthYear: c.birthYear ?? "",
+        patientSex: c.patientSex ?? "",
+        eyePosition: c.eye,
+      }));
     } catch (err) {
-      setDetailsError(err.message);
+      setRenameError(err.message);
     } finally {
-      setSavingDetails(false);
+      setRenameBusy(false);
+      setRenaming(null);
+    }
+  }
+
+  // Click "1999 · M", edit, then Enter / click away to save, Esc to cancel.
+  async function finishDetails(save) {
+    if (detailsDone.current) return;
+    detailsDone.current = true;
+    const d = details;
+    setDetails(null);
+    if (!save || !d) return;
+    const year = String(d.birthYear ?? "").trim();
+    if (year === String(c.birthYear ?? "") && d.patientSex === (c.patientSex ?? "")) return;
+    const max = new Date().getFullYear();
+    const n = Number(year);
+    if (year && (!Number.isInteger(n) || n < 1900 || n > max)) {
+      setRenameError(`Year of birth must be between 1900 and ${max}.`);
+      return;
+    }
+    setRenameError(null);
+    try {
+      setCase(await api.updateDetails(id, {
+        patientCode: c.patientCode ?? "",
+        birthYear: year,
+        patientSex: d.patientSex,
+        eyePosition: c.eye,
+      }));
+    } catch (err) {
+      setRenameError(err.message);
     }
   }
 
@@ -179,91 +220,7 @@ function CaseDetailInner({onDirtyChange}) {
   const failed = c.status === "FAILED";
   const canSave = agreement === "AGREE" || (agreement === "DISAGREE" && corrected != null && reason.trim());
 
-  // Patient info is rendered inside LesionReview, right under its title.
-  const patientInfo = editing ? (
-        <form className="card stack" style={{ padding: 16, gap: 12 }} onSubmit={saveDetails}>
-          <div className="label">Correct patient details</div>
-
-          <div className="stack" style={{ gap: 6 }}>
-            <label className="label" htmlFor="ed-code">Patient code</label>
-            <input id="ed-code" className="input mono" value={editing.patientCode} required
-                   onChange={(e) => setEditing({ ...editing, patientCode: e.target.value })} />
-          </div>
-
-          <div className="row" style={{ gap: 10 }}>
-            <div className="stack grow" style={{ gap: 6 }}>
-              <label className="label" htmlFor="ed-year">Year of birth</label>
-              <input id="ed-year" className="input" type="number" inputMode="numeric"
-                     min="1900" max={new Date().getFullYear()} value={editing.birthYear}
-                     onChange={(e) => setEditing({ ...editing, birthYear: e.target.value })} />
-            </div>
-            <div className="stack" style={{ gap: 6, width: 96 }}>
-              <label className="label" htmlFor="ed-sex">Sex</label>
-              <select id="ed-sex" className="input" value={editing.patientSex}
-                      onChange={(e) => setEditing({ ...editing, patientSex: e.target.value })}>
-                <option value="">—</option>
-                <option value="F">F</option>
-                <option value="M">M</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="stack" style={{ gap: 6 }}>
-            <span className="label">Eye</span>
-            <div className="seg">
-              {[["OD", "Right · OD"], ["OS", "Left · OS"]].map(([v, label]) => (
-                <button key={v} type="button" style={{ flex: 1, height: 40 }}
-                        aria-pressed={editing.eyePosition === v}
-                        onClick={() => setEditing({ ...editing, eyePosition: v })}>{label}</button>
-              ))}
-            </div>
-          </div>
-
-          {c.otherEyes > 0 && (
-            <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
-              Year of birth and sex describe the patient, not this photograph, so saving
-              writes them to this patient's other {c.otherEyes === 1 ? "eye" : `${c.otherEyes} eyes`} too.
-            </div>
-          )}
-
-          {detailsError && <div className="err">{detailsError}</div>}
-
-          <div className="row" style={{ gap: 10 }}>
-            <button className="btn grow" type="submit" disabled={savingDetails}>
-              {savingDetails ? "Saving…" : "Save details"}
-            </button>
-            <button className="btn btn-ghost" type="button" disabled={savingDetails}
-                    onClick={() => { setEditing(null); setDetailsError(null); }}>Cancel</button>
-          </div>
-        </form>
-      ) : (
-        <div className="card patient-bar">
-          <div className="patient-bar__item">
-            <span className="patient-bar__label">Patient</span>
-            <span className="mono">{c.patientCode}</span>
-          </div>
-          <div className="patient-bar__item">
-            <span className="patient-bar__label">Born</span>
-            <span>{c.birthYear || "—"} · {c.patientSex || "—"}</span>
-          </div>
-          <div className="patient-bar__item">
-            <span className="patient-bar__label">Eye</span>
-            <span>{c.eye === "OD" ? "Right · OD" : "Left · OS"}</span>
-          </div>
-          <button type="button" className="btn btn-ghost patient-bar__edit"
-                  title={c.updatedAt ? `Details corrected ${when(c.updatedAt)}` : "Correct patient details"}
-                  onClick={() => setEditing({
-                    patientCode: c.patientCode ?? "",
-                    birthYear: c.birthYear ?? "",
-                    patientSex: c.patientSex ?? "",
-                    eyePosition: c.eye,
-                  })}>
-            Fix
-          </button>
-        </div>
-      );
-
-  // Right column, top: the model's grade and the standing disclaimer.
+  // Right column, top: the model's grade.
   const modelResult = (
     <>
           <div className="card stack" style={{ padding: 16, gap: 14 }}>
@@ -285,13 +242,15 @@ function CaseDetailInner({onDirtyChange}) {
               </div>
             )}
           </div>
-
-          <div className="disclaimer">
-            <span aria-hidden="true">⚠</span>
-            <div><strong>Decision support only.</strong> The AI can be wrong — your assessment is
-            the diagnosis of record.</div>
-          </div>
     </>
+  );
+
+  // Blue reminder shown at the bottom of the "Your assessment" card, in every state.
+  const reviewNote = (
+    <div className="review-note">
+      <strong>{reviewDirty ? "Review draft · not saved or exported" : "Review draft · no unsaved edits"}</strong>
+      <span>Lesion edits stay in this tab and are not saved with this assessment. Export the review draft before leaving.</span>
+    </div>
   );
 
   // Right column, bottom: the doctor's own assessment.
@@ -303,6 +262,7 @@ function CaseDetailInner({onDirtyChange}) {
                 This case is being graded now. The review controls appear as soon
                 as there is a grade to agree or disagree with.
               </div>
+              {reviewNote}
             </div>
           ) : failed ? (
             <div className="card stack" style={{ padding: 16, gap: 10 }}>
@@ -318,6 +278,7 @@ function CaseDetailInner({onDirtyChange}) {
               <button className="btn" onClick={regrade} disabled={regrading}>
                 {regrading ? "Grading…" : "Try grading again"}
               </button>
+              {reviewNote}
             </div>
           ) : reviewed && !amending ? (
             <div className="card stack" style={{ padding: 16, gap: 10 }}>
@@ -359,6 +320,7 @@ function CaseDetailInner({onDirtyChange}) {
                       }}>
                 Change my assessment
               </button>
+              {reviewNote}
             </div>
           ) : (
             <div className="card stack" style={{ padding: 16, gap: 13 }}>
@@ -432,10 +394,7 @@ function CaseDetailInner({onDirtyChange}) {
                 </>
               )}
 
-              <div className="review-note">
-                <strong>{reviewDirty ? "Review draft · not saved or exported" : "Review draft · no unsaved edits"}</strong>
-                <span>Lesion edits stay in this tab and are not saved with this assessment. Export the review draft before leaving.</span>
-              </div>
+              {reviewNote}
 
               {formError && <div className="err">{formError}</div>}
 
@@ -458,10 +417,61 @@ function CaseDetailInner({onDirtyChange}) {
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
         <div className="stack" style={{ gap: 4 }}>
           <Link to="/cases" className="muted" style={{ fontSize: 16, color: "var(--accent)", fontWeight: 600 }} onClick={goToCases}>← My cases</Link>
-          <div className="row" style={{ gap: 12, alignItems: "baseline" }}>
-            <span className="mono" style={{ fontSize: 22, fontWeight: 500 }}>{c.patientCode}</span>
+          <div className="row" style={{ gap: 12, alignItems: "center" }}>
+            {renaming !== null ? (
+              <input className="input mono" autoFocus aria-label="Patient code"
+                     style={{ width: 220, height: 38, padding: "0 8px", fontSize: 22, fontWeight: 500 }}
+                     value={renaming} maxLength={40} readOnly={renameBusy}
+                     onChange={(e) => setRenaming(e.target.value)}
+                     onFocus={(e) => e.target.select()}
+                     onBlur={commitRename}
+                     onKeyDown={(e) => {
+                       if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+                       else if (e.key === "Escape") { e.preventDefault(); skipBlur.current = true; setRenaming(null); }
+                     }} />
+            ) : (
+              <button type="button" className="meta-edit mono" title="Click to rename"
+                      style={{ fontSize: 22, fontWeight: 500, lineHeight: 1.4, color: "var(--ink)" }}
+                      onClick={() => { skipBlur.current = false; setRenameError(null); setRenaming(c.patientCode ?? ""); }}>
+                {c.patientCode}
+              </button>
+            )}
             <span className="muted">{c.eye === "OD" ? "Right eye · OD" : "Left eye · OS"}</span>
+            <span className="muted" aria-hidden="true">|</span>
+            {details ? (
+              <span className="row" style={{ gap: 6 }}
+                    onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) finishDetails(true); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); finishDetails(true); }
+                      else if (e.key === "Escape") { e.preventDefault(); finishDetails(false); }
+                    }}>
+                <input className="input meta-input" type="number" inputMode="numeric" autoFocus
+                       aria-label="Year of birth" placeholder="Year" min="1900" max={new Date().getFullYear()}
+                       value={details.birthYear}
+                       onFocus={(e) => e.target.select()}
+                       onChange={(e) => setDetails({ ...details, birthYear: e.target.value })} />
+                <select className="input meta-select" aria-label="Sex" value={details.patientSex}
+                        onChange={(e) => setDetails({ ...details, patientSex: e.target.value })}>
+                  <option value="">—</option>
+                  <option value="F">F</option>
+                  <option value="M">M</option>
+                </select>
+              </span>
+            ) : (
+              <button type="button" className="meta-edit"
+                      title={c.otherEyes > 0
+                        ? "Click to edit year of birth and sex (also applied to this patient's other eye)"
+                        : "Click to edit year of birth and sex"}
+                      onClick={() => {
+                        detailsDone.current = false;
+                        setRenameError(null);
+                        setDetails({ birthYear: c.birthYear ?? "", patientSex: c.patientSex ?? "" });
+                      }}>
+                {c.birthYear || "—"} · {c.patientSex || "—"}
+              </button>
+            )}
           </div>
+          {renameError && <div className="err" style={{ padding: "6px 10px", fontSize: 12.5 }}>{renameError}</div>}
         </div>
         {/* One control for one action. There used to be two - this button, and
             a separate card below carrying its own button - and which appeared
@@ -486,7 +496,7 @@ function CaseDetailInner({onDirtyChange}) {
       </div>
 
       <LesionReview key={JSON.stringify([c.id, c.lesions, c.imageSize])}
-                    caseData={c} onDirtyChange={setReviewDirty} patientInfo={patientInfo}
+                    caseData={c} onDirtyChange={setReviewDirty}
                     sideTop={modelResult} sideBottom={assessmentCard}
                     onRedraw={c.grade != null ? redraw : null}
                     redrawing={explaining} redrawError={explainError} />

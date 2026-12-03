@@ -595,45 +595,11 @@ textarea.input.chatbot-input {
   .status-panel-btn { width: 100%; }
 }
 
-/* ------------------------------------------------------- patient bar ---
-   Patient / Born / Eye in one horizontal row at the top of the case page,
-   with a short "Fix" button pinned to the right edge.
+/* ------------------------------------------------- case page (review) ---
+   Everything below belongs to the case detail page.
 --------------------------------------------------------------------------- */
-.patient-bar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  padding: 10px 18px;
-  overflow-x: auto;
-}
 
-.patient-bar__item {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 8px;
-  flex: 0 0 auto;
-  white-space: nowrap;
-  font-size: 14.5px;
-  padding: 0 20px;
-  border-left: 1px solid var(--line);
-}
-.patient-bar__item:first-child { padding-left: 0; border-left: none; }
-
-.patient-bar__label { font-size: 13px; color: var(--muted); }
-
-/* Viết dài hơn .btn một chút để thắng height: 44px của .btn */
-.patient-bar .patient-bar__edit {
-  flex: 0 0 auto;
-  width: auto;
-  height: 32px;
-  margin-left: auto;
-  padding: 0 16px;
-  font-size: 13.5px;
-  white-space: nowrap;
-}
-
-/* Khung nhắc trong thẻ Your assessment */
+/* Blue reminder at the bottom of the "Your assessment" card. */
 .review-note {
   display: flex;
   flex-direction: column;
@@ -646,32 +612,28 @@ textarea.input.chatbot-input {
   background: #eaf3f6;
   border: 1px solid #c4e0e5;
 }
-/* Nút Shortcuts: chỉ bỏ dấu "?" phía trước chữ */
-.lr-workspace .lr-hotkeys::before { content: none !important; }
+.review-note strong { font-weight: 600; }
 
-/* Khoảng cách giữa tiêu đề, khối patient info và phần bên dưới */
-.lr-workspace > .lr-heading { align-items: center; margin-bottom: 14px; }
-.lr-workspace > .patient-bar,
-.lr-workspace > form.card { margin-bottom: 14px; }
-
-/* Cột phải: 3 thẻ xếp dọc */
-.lr-side-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+/* Patient code and "year · sex" in the page header: click to edit in place. */
+.meta-edit {
+  font: inherit; color: var(--muted); background: none; cursor: text;
+  border: 1px dashed transparent; border-radius: 6px;
+  padding: 0 6px; margin-left: -6px;
 }
+.meta-edit:hover { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
+.input.meta-input  { width: 84px; height: 32px; padding: 0 8px; font-size: 14px; }
+.input.meta-select { width: 64px; height: 32px; padding: 0 6px; font-size: 14px; }
 
-/* Cột phải: 3 thẻ xếp dọc (Model result, Lesion review, Your assessment) */
+/* Right column: Model result, Lesion review and Your assessment stacked.
+   `.lr-workspace` in front so these win over lesionReview.css whichever
+   stylesheet loads last. */
 .lr-side-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-
-/* Cột phải rộng hơn một chút để thẻ Your assessment đỡ chật (chỉ màn hình lớn) */
 @media (min-width: 1101px) {
-  .lr-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+  .lr-workspace .lr-grid { grid-template-columns: minmax(0, 1fr) 340px; }
 }
 
-/* Accordion cho từng nhóm lesion */
-.lr-type-group { padding-bottom: 0; }
+/* Lesion review accordion: one line per lesion type, click to expand. */
+.lr-workspace .lr-type-group { padding-bottom: 0; }
 .lr-type-toggle {
   flex: 1; min-width: 0; min-height: 44px;
   display: flex; align-items: center; gap: 8px;
