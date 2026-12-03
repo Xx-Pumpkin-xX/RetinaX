@@ -345,7 +345,7 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
   return <section ref={root} className="lr-workspace" aria-labelledby="lr-title">
     <div className="lr-heading">
       <div><p className="lr-eyebrow">CLINICIAN WORKSPACE</p><h2 id="lr-title">Review lesion evidence</h2><p className="lr-muted">Inspect each proposal, then compare the effect of your edits.</p></div>
-      <button type="button" ref={helpButton} className="lr-button" onClick={()=>setHelp(true)} aria-haspopup="dialog" aria-keyshortcuts="?">? Shortcuts</button>
+      <button type="button" ref={helpButton} className="lr-button" onClick={()=>setHelp(true)} aria-haspopup="dialog" aria-keyshortcuts="?">Shortcuts</button>
     </div>
     <div className="lr-draft-notice"><strong>Review draft · {hasEdits ? dirty ? 'not saved or exported' : 'saved or exported' : 'no edits yet'}</strong><span>Edits stay in this tab. Export before leaving; save your clinical assessment separately below.</span></div>
     <div className="lr-grid">
