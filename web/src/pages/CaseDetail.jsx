@@ -245,14 +245,6 @@ function CaseDetailInner({onDirtyChange}) {
     </>
   );
 
-  // Blue reminder shown at the bottom of the "Your assessment" card, in every state.
-  const reviewNote = (
-    <div className="review-note">
-      <strong>{reviewDirty ? "Review draft · not saved or exported" : "Review draft · no unsaved edits"}</strong>
-      <span>Lesion edits stay in this tab and are not saved with this assessment. Export the review draft before leaving.</span>
-    </div>
-  );
-
   // Right column, bottom: the doctor's own assessment.
   const assessmentCard = processing ? (
             <div className="card stack" style={{ padding: 16, gap: 8 }}>
@@ -262,7 +254,6 @@ function CaseDetailInner({onDirtyChange}) {
                 This case is being graded now. The review controls appear as soon
                 as there is a grade to agree or disagree with.
               </div>
-              {reviewNote}
             </div>
           ) : failed ? (
             <div className="card stack" style={{ padding: 16, gap: 10 }}>
@@ -278,7 +269,6 @@ function CaseDetailInner({onDirtyChange}) {
               <button className="btn" onClick={regrade} disabled={regrading}>
                 {regrading ? "Grading…" : "Try grading again"}
               </button>
-              {reviewNote}
             </div>
           ) : reviewed && !amending ? (
             <div className="card stack" style={{ padding: 16, gap: 10 }}>
@@ -320,7 +310,6 @@ function CaseDetailInner({onDirtyChange}) {
                       }}>
                 Change my assessment
               </button>
-              {reviewNote}
             </div>
           ) : (
             <div className="card stack" style={{ padding: 16, gap: 13 }}>
@@ -394,7 +383,6 @@ function CaseDetailInner({onDirtyChange}) {
                 </>
               )}
 
-              {reviewNote}
 
               {formError && <div className="err">{formError}</div>}
 
