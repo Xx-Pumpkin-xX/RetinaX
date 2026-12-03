@@ -179,41 +179,8 @@ function CaseDetailInner({onDirtyChange}) {
   const failed = c.status === "FAILED";
   const canSave = agreement === "AGREE" || (agreement === "DISAGREE" && corrected != null && reason.trim());
 
-  return (
-    <div className="page stack case-review-page" style={{ gap: 16 }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
-        <div className="stack" style={{ gap: 4 }}>
-          <Link to="/cases" className="muted" style={{ fontSize: 16, color: "var(--accent)", fontWeight: 600 }} onClick={goToCases}>← My cases</Link>
-          <div className="row" style={{ gap: 12, alignItems: "baseline" }}>
-            <span className="mono" style={{ fontSize: 22, fontWeight: 500 }}>{c.patientCode}</span>
-            <span className="muted">{c.eye === "OD" ? "Right eye · OD" : "Left eye · OS"}</span>
-          </div>
-        </div>
-        {/* One control for one action. There used to be two - this button, and
-            a separate card below carrying its own button - and which appeared
-            depended on whether the case was reached from an upload, so the same
-            case had two different screens. The card's only real content, the
-            position in the upload queue, is now a word beside the button. */}
-        <div className="row" style={{ gap: 10, alignItems: "center" }}>
-          {resultQueue && (
-            <span className="muted" style={{ fontSize: 12.5 }}>
-              Result {resultStep + 1} of {resultQueue.length}
-            </span>
-          )}
-          <NextEyeButton dirty={dirty} />
-          <span className={graded ? "pill pill-live" : "pill"}
-                style={failed ? { color: "var(--g4)", borderColor: "var(--g4)" } : undefined}>
-            {reviewed ? "Reviewed"
-              : graded ? "Awaiting your review"
-              : processing ? "Grading…"
-              : "Grading failed"}
-          </span>
-        </div>
-      </div>
-
-      {/* Patient info: moved to the top, one horizontal row.
-          While editing, the same slot shows the correction form. */}
-      {editing ? (
+  // Patient info is rendered inside LesionReview, right under its title.
+  const patientInfo = editing ? (
         <form className="card stack" style={{ padding: 16, gap: 12 }} onSubmit={saveDetails}>
           <div className="label">Correct patient details</div>
 
@@ -294,10 +261,42 @@ function CaseDetailInner({onDirtyChange}) {
             Fix
           </button>
         </div>
-      )}
+      );
+
+  return (
+    <div className="page stack case-review-page" style={{ gap: 16 }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div className="stack" style={{ gap: 4 }}>
+          <Link to="/cases" className="muted" style={{ fontSize: 16, color: "var(--accent)", fontWeight: 600 }} onClick={goToCases}>← My cases</Link>
+          <div className="row" style={{ gap: 12, alignItems: "baseline" }}>
+            <span className="mono" style={{ fontSize: 22, fontWeight: 500 }}>{c.patientCode}</span>
+            <span className="muted">{c.eye === "OD" ? "Right eye · OD" : "Left eye · OS"}</span>
+          </div>
+        </div>
+        {/* One control for one action. There used to be two - this button, and
+            a separate card below carrying its own button - and which appeared
+            depended on whether the case was reached from an upload, so the same
+            case had two different screens. The card's only real content, the
+            position in the upload queue, is now a word beside the button. */}
+        <div className="row" style={{ gap: 10, alignItems: "center" }}>
+          {resultQueue && (
+            <span className="muted" style={{ fontSize: 12.5 }}>
+              Result {resultStep + 1} of {resultQueue.length}
+            </span>
+          )}
+          <NextEyeButton dirty={dirty} />
+          <span className={graded ? "pill pill-live" : "pill"}
+                style={failed ? { color: "var(--g4)", borderColor: "var(--g4)" } : undefined}>
+            {reviewed ? "Reviewed"
+              : graded ? "Awaiting your review"
+              : processing ? "Grading…"
+              : "Grading failed"}
+          </span>
+        </div>
+      </div>
 
       <LesionReview key={JSON.stringify([c.id, c.lesions, c.imageSize])}
-                    caseData={c} onDirtyChange={setReviewDirty}
+                    caseData={c} onDirtyChange={setReviewDirty} patientInfo={patientInfo}
                     onRedraw={c.grade != null ? redraw : null}
                     redrawing={explaining} redrawError={explainError} />
 
@@ -467,6 +466,11 @@ function CaseDetailInner({onDirtyChange}) {
                   </div>
                 </>
               )}
+
+              <div className="review-note">
+                <strong>{reviewDirty ? "Review draft · not saved or exported" : "Review draft · no unsaved edits"}</strong>
+                <span>Lesion edits stay in this tab and are not saved with this assessment. Export the review draft before leaving.</span>
+              </div>
 
               {formError && <div className="err">{formError}</div>}
 
