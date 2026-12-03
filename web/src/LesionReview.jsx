@@ -61,7 +61,7 @@ function Help({open, onClose}) {
   </dialog>;
 }
 
-export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redrawing, redrawError}) {
+export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redrawing, redrawError, patientInfo}) {
   const frame = validFrame(c.imageSize) ? c.imageSize : null;
   const width = frame?.width || 640, height = frame?.height || 640;
   const baseline = useMemo(()=>initialMarks(c.lesions),[c.lesions]);
@@ -344,10 +344,10 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
 
   return <section ref={root} className="lr-workspace" aria-labelledby="lr-title">
     <div className="lr-heading">
-      <div><p className="lr-eyebrow">CLINICIAN WORKSPACE</p><h2 id="lr-title">Review lesion evidence</h2><p className="lr-muted">Inspect each proposal, then compare the effect of your edits.</p></div>
-      <button type="button" ref={helpButton} className="lr-button" onClick={()=>setHelp(true)} aria-haspopup="dialog" aria-keyshortcuts="?">Shortcuts</button>
+      <h2 id="lr-title">Clinical Case Overview</h2>
+      <button type="button" ref={helpButton} className="lr-button lr-hotkeys" onClick={()=>setHelp(true)} aria-haspopup="dialog" aria-keyshortcuts="?">Shortcuts</button>
     </div>
-    <div className="lr-draft-notice"><strong>Review draft · {hasEdits ? dirty ? 'not saved or exported' : 'saved or exported' : 'no edits yet'}</strong><span>Edits stay in this tab. Export before leaving; save your clinical assessment separately below.</span></div>
+    {patientInfo}
     <div className="lr-grid">
       <div className="lr-image-column">
         <div className="lr-toolbar" role="group" aria-label="Image tools">
