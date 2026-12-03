@@ -675,3 +675,14 @@ textarea.input.chatbot-input {
 }
 .next-eye-link button:hover,
 .next-eye-link a:hover { text-decoration: underline; }
+
+/* Undo / Redo: no box, orange text. */
+.lr-workspace .lr-button.lr-quiet {
+  background: none;
+  border-color: transparent;
+  color: var(--accent);
+}
+.lr-workspace .lr-button.lr-quiet:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: transparent;
+}

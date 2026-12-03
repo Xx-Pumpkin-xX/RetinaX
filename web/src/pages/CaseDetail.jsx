@@ -301,7 +301,7 @@ function CaseDetailInner({onDirtyChange}) {
                 </details>
               )}
 
-              <button type="button" className="btn btn-ghost"
+              <button type="button" className="btn"
                       onClick={() => {
                         setAmending(true);
                         setAgreement(null);

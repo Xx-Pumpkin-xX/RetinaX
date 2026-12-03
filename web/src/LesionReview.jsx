@@ -351,8 +351,8 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
           <button type="button" className={`lr-button ${adding?'is-active':''}`} onClick={toggleAdd} aria-pressed={adding} disabled={!canEdit}>+ Add lesion</button>
           <label className="lr-type-picker">Lesion type<select value={addType} onChange={e=>setAddType(e.target.value)} disabled={!canEdit}>{REVIEW_TYPES.map(t=><option key={t.key} value={t.key}>{t.key} · {t.name}</option>)}</select></label>
           <span className="lr-toolbar-spacer" />
-          <button type="button" className="lr-button" onClick={()=>undoRedo('undo')} disabled={!history.past.length} aria-keyshortcuts="Z" aria-label="Undo last lesion edit">↶ Undo</button>
-          <button type="button" className="lr-button" onClick={()=>undoRedo('redo')} disabled={!history.future.length} aria-keyshortcuts="Shift+Z" aria-label="Redo last lesion edit">↷ Redo</button>
+          <button type="button" className="lr-button lr-quiet" onClick={()=>undoRedo('undo')} disabled={!history.past.length} aria-keyshortcuts="Z" aria-label="Undo last lesion edit">↶ Undo</button>
+          <button type="button" className="lr-button lr-quiet" onClick={()=>undoRedo('redo')} disabled={!history.future.length} aria-keyshortcuts="Shift+Z" aria-label="Redo last lesion edit">↷ Redo</button>
         </div>
         {capabilities?.enabled && <>
           <div className="lr-scribble-tools" role="group" aria-label="Scribble tools">
