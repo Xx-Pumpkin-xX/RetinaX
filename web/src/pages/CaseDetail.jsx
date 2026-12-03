@@ -484,7 +484,7 @@ function CaseDetailInner({onDirtyChange}) {
               Result {resultStep + 1} of {resultQueue.length}
             </span>
           )}
-          <NextEyeButton dirty={dirty} />
+          <span className="next-eye-link"><NextEyeButton dirty={dirty} /></span>
           <span className={graded ? "pill pill-live" : "pill"}
                 style={failed ? { color: "var(--g4)", borderColor: "var(--g4)" } : undefined}>
             {reviewed ? "Reviewed"

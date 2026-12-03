@@ -644,3 +644,34 @@ textarea.input.chatbot-input {
 .lr-chevron { color: var(--muted); font-size: 12px; transition: transform .15s; }
 .lr-type-toggle[aria-expanded="true"] .lr-chevron { transform: rotate(90deg); }
 .lr-type-body { padding: 0 0 12px 4px; }
+
+/* Primary buttons in the review workspace use the app's orange accent
+   (Export review draft, Next unreviewed, Confirm) instead of blue. */
+.lr-workspace .lr-button.lr-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.lr-workspace .lr-button.lr-primary:hover:not(:disabled) {
+  background: #a84812;
+  border-color: #a84812;
+}
+
+/* "Next eye: Left (OS) →" looks like the "← My cases" link: orange text, no box. */
+.next-eye-link { display: inline-flex; align-items: center; }
+.next-eye-link button,
+.next-eye-link a {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  color: var(--accent) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  text-decoration: none;
+  cursor: pointer;
+}
+.next-eye-link button:hover,
+.next-eye-link a:hover { text-decoration: underline; }

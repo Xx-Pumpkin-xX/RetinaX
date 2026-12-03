@@ -480,7 +480,7 @@ export default function LesionReview({caseData: c, onDirtyChange, onRedraw, redr
             </section>;
           })}
         </div>
-        <div className="lr-export"><button type="button" className="lr-button lr-primary" onClick={download} disabled={!hasEdits}>Export review draft</button><button type="button" className="lr-button" onClick={()=>{editDocument(()=>reviewDocument(baseline));setSelectedId(null);setSelectedUncertain(null);setAdding(false);setTool('pan');}} disabled={!hasEdits}>Reset review</button><p className="lr-muted">JSON includes geometry, decisions, notes and the rule trace. No image is included.</p></div>
+        <div className="lr-export"><button type="button" className="lr-button lr-primary" onClick={download} disabled={!hasEdits}>Export review draft</button><button type="button" className="lr-button" onClick={()=>{editDocument(()=>reviewDocument(baseline));setSelectedId(null);setSelectedUncertain(null);setAdding(false);setTool('pan');}} disabled={!hasEdits}>Reset review</button></div>
       </aside>
       {sideBottom}
       </div>
